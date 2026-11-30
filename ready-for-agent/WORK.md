@@ -4,7 +4,7 @@ The server side of [`ready-for-agent`](SKILL.md) inside one job's thread. The di
 
 ## 1. Load
 
-- Link the job to this thread with `link_issue`.
+- Link the job to this thread with `link_issue`. T3 tools such as `link_issue` and `watch_pull_request` load on demand: find them through T3's own `tool_search` before concluding they are missing.
 - Read the brief: `gh issue view <n> -R <repo> --comments`. For a Dependabot PR, `gh pr view <n> -R <repo> --comments`, then follow [DEPENDENCY-UPGRADE.md](DEPENDENCY-UPGRADE.md) in place of steps 2–4.
 - Read the repo's `AGENTS.md` or `CLAUDE.md`, and the `docs/agents/` files it points at.
 
@@ -46,6 +46,6 @@ Use the `babysit-pr` skill until the PR is green, review threads are handled, an
 ## 8. Hand off
 
 - **`human` mode**: set `agent:review` on the issue, comment the PR link, and keep watching the PR. Handle review comments as in step 7 until a human merges or closes it.
-- **`auto` mode**: when the [merge gate](SKILL.md#merge-gate) holds, `git fetch`, check the PR again, squash-merge, and remove the agent labels.
+- **`auto` mode**: when the [merge gate](SKILL.md#merge-gate) holds, `git fetch`, check the PR again, merge, and remove the agent labels.
 
 Done when the job holds exactly one state label, the issue has the final comment, and every PR this thread no longer watches has been unwatched.
