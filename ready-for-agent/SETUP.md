@@ -14,7 +14,7 @@ One-time setup for [`ready-for-agent`](SKILL.md): the agent server, and each rep
 
 3. **Projects**: clone each repo with `t3_project_clone` and register it with `t3_project_create`. Record each `projectId` in the config.
 4. **Config**: write `~/.config/ready-for-agent/config.json` (below).
-5. **Schedule**: create a T3 scheduled task, every 15 minutes, with the prompt `Use the ready-for-agent skill and follow DISPATCH.md.` For faster pickup, point a GitHub repo webhook (`issues` and `pull_request` events) at the task's `webhookUrl`. The payload is only a nudge, since the dispatcher re-reads GitHub on every run.
+5. **Schedule**: create a T3 scheduled task, every 15 minutes, with the prompt `Use the ready-for-agent skill and follow DISPATCH.md.` and `freshSession: true`. `schedule_task` takes no model: its runs use the model of the thread that created the task, and every run reuses the one thread from the first run. To run the dispatcher on a cheap model, launch a thread on that model (`t3_thread_launch` with `modelSelection`) and have it create the task. To change the model later, delete the task and create it again from a thread on the new model. For faster pickup, point a GitHub repo webhook (`issues` and `pull_request` events) at the task's `webhookUrl`. The payload is only a nudge, since the dispatcher re-reads GitHub on every run.
 6. **Uptime**: run T3 Code as a service that restarts on boot.
 
 ### Config

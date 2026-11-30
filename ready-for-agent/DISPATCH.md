@@ -17,7 +17,17 @@ gh pr list -R <repo> --label agent:working --state open --json number,title
 
 Find each one's thread from the link in its claim comment and read it with `t3_thread_read`. A thread that is no longer running means the worker stopped without handing off: replace `agent:working` with `ready-for-human` and comment what the thread last reported. A thread running longer than `maxJobHours` goes into the report and is left running.
 
-Done when every `agent:working` job maps to a running thread or has been moved to `ready-for-human`. **Capacity** is `maxConcurrent` minus the running count.
+Then drop stale labels from finished jobs. A job a human merged or closed keeps `agent:working` or `agent:review`, so remove whichever it holds:
+
+```bash
+gh issue list -R <repo> --label agent:review --state closed --json number
+gh pr list -R <repo> --label agent:review --state merged --json number
+gh pr list -R <repo> --label agent:review --state closed --json number
+```
+
+Repeat for `agent:working`, then run `gh issue edit <n> -R <repo> --remove-label <label>` on each match.
+
+Done when every `agent:working` job maps to a running thread or has been moved to `ready-for-human`, and no closed job holds an agent label. **Capacity** is `maxConcurrent` minus the running count.
 
 ## 3. Find candidates
 
