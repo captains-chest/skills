@@ -47,8 +47,8 @@ Order the rest by label time, oldest first.
 
 For each candidate, up to capacity:
 
-1. **Claim**: `gh issue edit <n> -R <repo> --add-label agent:working --remove-label ready-for-agent,needs-info,ready-for-human` (works for PRs too; clears the state left by an earlier attempt).
-2. **Launch** with `t3_thread_launch`: the repo's `projectId`, a new worktree from the repo's default branch on origin, the config's `model`, title `<repo>#<n> <title>`, and `clientRequestId` `rfa-<owner>-<name>-<n>-<labeled event id>` so a retried launch never makes a second thread. The message is exactly:
+1. **Claim**: add `agent:working` and remove `ready-for-agent` plus any `needs-info` or `ready-for-human` the job still holds from an earlier attempt, in the repo's label strings: `gh issue edit <n> -R <repo> --add-label agent:working --remove-label <labels it holds>` (works for PRs too). `gh` fails the whole edit when asked to remove a label the repo lacks.
+2. **Launch** with `t3_thread_launch`: the repo's `projectId`, a new worktree from the repo's default branch on origin, `modelSelection` with the config's `model` and `providerInstanceId` as `instanceId`, title `<repo>#<n> <title>`, and `clientRequestId` `rfa-<owner>-<name>-<n>-<labeled event id>` so a retried launch never makes a second thread. The message is exactly:
 
    ```text
    Use the ready-for-agent skill and follow WORK.md.

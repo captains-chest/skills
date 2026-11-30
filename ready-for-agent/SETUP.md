@@ -22,6 +22,7 @@ One-time setup for [`ready-for-agent`](SKILL.md): the agent server, and each rep
 ```json
 {
   "model": "claude-opus-5.5",
+  "providerInstanceId": "<from orchestrator_capabilities>",
   "maxConcurrent": 2,
   "maxJobHours": 6,
   "trustedLabelers": ["captainDuckay"],

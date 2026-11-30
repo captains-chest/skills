@@ -23,7 +23,7 @@ A **job** is one of:
 
 ## Labels
 
-The triage labels follow the repo's `docs/agents/triage-labels.md`; `agent:*` labels track a claimed job.
+The triage labels below are roles: when the repo has `docs/agents/triage-labels.md`, use its label string for each role everywhere this skill names one (for example `ready-for-human` may be `hitl`). `agent:*` labels track a claimed job.
 
 | Label             | Set by                                        | Meaning                                                        |
 | ----------------- | --------------------------------------------- | -------------------------------------------------------------- |
@@ -63,4 +63,4 @@ A brief that touches auth, permissions, billing, data deletion or migration, CI,
 Merge mode comes from the repo's `mergeMode` in the server config: `human` by default, `auto` once trusted.
 
 - `human`: the worker stops at `agent:review`; a human merges.
-- `auto`: the worker merges with squash once all of these hold on the latest head: required checks green, no unresolved review threads, not BEHIND or DIRTY, sol-loop verdict approved, and the job is not forced to `human` by the gate.
+- `auto`: the worker merges, with the method the repo's `AGENTS.md` names (squash if none), once all of these hold on the latest head: required checks green, no unresolved review threads, not BEHIND or DIRTY, sol-loop verdict approved, and the job is not forced to `human` by the gate.
