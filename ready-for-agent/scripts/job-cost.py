@@ -11,6 +11,7 @@ import glob
 import json
 import os
 from collections import defaultdict
+from datetime import datetime
 
 PRICES_AS_OF = "2026-12-02"
 PRICE_SOURCES = (
@@ -64,16 +65,30 @@ def usage(event):
     model = field(u, "model")
     if not isinstance(model, str):
         return None
-    tokens = [u.get(k, 0) for k in TOKENS]
+    tokens = [u.get(k) for k in TOKENS]
     if not all(type(n) is int and n >= 0 for n in tokens):
+        return None
+    inp, _, cache_read, cache_write = tokens
+    if cache_read + cache_write > inp:
         return None
     usage_id = field(field(u, "accounting"), "usageId")
     return model, usage_id if isinstance(usage_id, str) else None, tokens
 
 
+def started_at(event):
+    value = field(field(event, "data"), "startTime")
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
+    except (AttributeError, ValueError):
+        return None
+
+
 def read_session(path, worktree):
-    """Return (main model, usage records, skipped records), or None for another worktree."""
-    cwd = main = None
+    """Return (cwd, start, main model, usage records, skipped records), or None for another worktree.
+
+    cwd is None when the log has no readable session.start.
+    """
+    cwd = start = main = None
     records, skipped = [], 0
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
@@ -85,6 +100,7 @@ def read_session(path, worktree):
                         if not in_worktree(c, worktree):
                             return None
                         cwd = c
+                        start = started_at(event)
             elif main is None and f'"{MODEL}"' in line:
                 event = load(line)
                 if field(event, "type") == MODEL:
@@ -99,26 +115,32 @@ def read_session(path, worktree):
                     records.append(record)
                 else:
                     skipped += 1
-    if cwd is None:
-        return None
     if main is None and records:
         main = records[0][0]
-    return main, records, skipped
+    return cwd, start, main, records, skipped
 
 
 def collect(worktree, sessions_dir):
     totals = defaultdict(lambda: defaultdict(int))
     seen = set()
     sessions = skipped = unreadable = 0
+    starts, orphans = [], []
     for path in glob.glob(os.path.join(sessions_dir, "*", "events.jsonl")):
         try:
+            mtime = os.path.getmtime(path)
             session = read_session(path, worktree)
         except OSError:
             unreadable += 1
             continue
         if session is None:
             continue
-        main, records, bad = session
+        cwd, start, main, records, bad = session
+        if cwd is None:
+            if records or bad:
+                orphans.append(mtime)
+            continue
+        if start is not None:
+            starts.append(start)
         sessions += 1
         skipped += bad
         for model, usage_id, (inp, out, cache_read, cache_write) in records:
@@ -133,7 +155,8 @@ def collect(worktree, sessions_dir):
             t["cache_read"] += cache_read
             t["cache_write"] += cache_write
             t["calls"] += 1
-    return totals, sessions, skipped, unreadable
+    unattributable = sum(m >= min(starts) for m in orphans) if starts else 0
+    return totals, sessions, (skipped, unreadable, unattributable)
 
 
 def cost(model, t):
@@ -148,16 +171,18 @@ def money(amount, partial):
     return f"**${amount:,.2f}**" + (" (partial)" if partial else "")
 
 
-def gaps(skipped, unreadable):
+def gaps(skipped, unreadable, unattributable):
     notes = []
     if skipped:
         notes.append(f"skipped {skipped} malformed usage record(s)")
     if unreadable:
         notes.append(f"could not read {unreadable} session log(s)")
+    if unattributable:
+        notes.append(f"{unattributable} session log(s) with usage but no readable start ignored")
     return notes
 
 
-def render(totals, skipped, unreadable):
+def render(totals, missed):
     lines = status("estimated API cost") + [
         "| Run | Model | Calls | Input | Output | Cache read | Cache write | Est. cost |",
         "| --- | --- | --: | --: | --: | --: | --: | --: |",
@@ -189,7 +214,7 @@ def render(totals, skipped, unreadable):
     notes = [f"no Copilot usage for {run}" for run in missing]
     if unpriced:
         notes.append(f"no list price for {', '.join(sorted(unpriced))}")
-    notes += gaps(skipped, unreadable)
+    notes += gaps(*missed)
     lines.append(f"| **Total** | | | | | | | {money(total, bool(notes))} |")
     lines += [
         "",
@@ -206,15 +231,15 @@ def render(totals, skipped, unreadable):
 
 def report(worktree, sessions_dir):
     try:
-        totals, sessions, skipped, unreadable = collect(worktree, sessions_dir)
+        totals, sessions, missed = collect(worktree, sessions_dir)
     except Exception as e:
         reason = f"could not read usage records ({type(e).__name__}: {e})"
         return status("cost unavailable") + [reason + "."]
     if not totals:
         found = f"{sessions} session(s)" if sessions else "no sessions"
-        notes = [f"{found} in `{worktree}` under `{sessions_dir}`"] + gaps(skipped, unreadable)
+        notes = [f"{found} in `{worktree}` under `{sessions_dir}`"] + gaps(*missed)
         return status("cost unavailable") + [f"Unavailable: {NO_USAGE} ({'; '.join(notes)})."]
-    return render(totals, skipped, unreadable)
+    return render(totals, missed)
 
 
 def main():
