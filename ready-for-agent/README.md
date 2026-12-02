@@ -7,7 +7,7 @@ The contract between the machines that write issues and the agent server that wo
 - The shared contract: what counts as a job, the label state machine, the trust rule, the gate a brief must pass, and the merge gate
 - Writing a brief that passes the gate, and queuing it (`AUTHORING.md`)
 - The scheduled dispatcher that claims jobs and launches one T3 thread each (`DISPATCH.md`)
-- The worker thread: gate, build, verify, sol-loop, PR, babysit, hand off (`WORK.md`)
+- The worker thread: gate, build, verify, sol-loop, PR, babysit, hand off, and an estimated API cost per run on the issue (`WORK.md`, `scripts/job-cost.py`)
 - Major dependency upgrades: breaking-change audit, migrations, or a migration plan (`DEPENDENCY-UPGRADE.md`)
 - One-time server and repo setup, including the semver-aware Dependabot workflow (`SETUP.md`)
 

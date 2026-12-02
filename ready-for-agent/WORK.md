@@ -1,6 +1,6 @@
 # Working a job
 
-The server side of [`ready-for-agent`](SKILL.md) inside one job's thread. The dispatcher's message names the job and the merge mode, and it authorizes pushing, opening a PR, and commenting. Every stop replaces `agent:working` with another state label and posts a comment saying why (see [Labels](SKILL.md#labels)).
+The server side of [`ready-for-agent`](SKILL.md) inside one job's thread. The dispatcher's message names the job and the merge mode, and it authorizes pushing, opening a PR, and commenting. Every stop replaces `agent:working` with another state label, posts a comment saying why (see [Labels](SKILL.md#labels)), and then posts the [cost comment](#cost).
 
 ## 1. Load
 
@@ -48,4 +48,21 @@ Use the `babysit-pr` skill until the PR is green, review threads are handled, an
 - **`human` mode**: set `agent:review` on the issue, comment the PR link, and keep watching the PR. Handle review comments as in step 7 until a human merges or closes it.
 - **`auto` mode**: when the [merge gate](SKILL.md#merge-gate) holds, `git fetch`, check the PR again, merge, and remove the agent labels.
 
-Done when the job holds exactly one state label, the issue has the final comment, and every PR this thread no longer watches has been unwatched.
+Done when the job holds exactly one state label, the issue has the final comment and the cost comment or its cost-unavailable notice, and every PR this thread no longer watches has been unwatched.
+
+## Cost
+
+Estimate the job's API cost per run from the Copilot CLI usage records of every session started in this worktree. Calls made by a Sol model count as the Sol loop, wherever they were logged; every other call counts as the implementation run. From the worktree root, with `<skill>` this skill's folder, render the body to a file outside the worktree:
+
+```bash
+body=$(mktemp)
+python3 <skill>/scripts/job-cost.py --link <thread link> > "$body"
+```
+
+Prefix the body with the `leaving-pr-comments` attribution, preview it, post it with `gh issue comment <n> -R <repo> --body-file "$body"` (`gh pr comment` for a Dependabot job), and confirm GitHub returned the comment URL.
+
+Post it at every stop. A run that failed or never started still gets its row. The totals are cumulative, so when the thread keeps working after a stop (review fixes in `human` mode), post it again when the thread ends.
+
+The script always exits 0. When it finds no usage or cannot read it, the body is a `Cost unavailable: <reason>` notice: post that. When the script or the post itself fails, post a one-line cost-unavailable notice with the error if you can, and carry on: the cost comment never blocks a stop or the hand-off.
+
+Prices live in `PRICES` at the top of the script, dated by `PRICES_AS_OF`. A model missing there shows `no price` and marks its run subtotal and the total `(partial)`; add it from the vendor's pricing page.
