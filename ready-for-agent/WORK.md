@@ -52,17 +52,17 @@ Done when the job holds exactly one state label, the issue has the final comment
 
 ## Cost
 
-Estimate the job's API cost per run from the Copilot CLI usage records of every session started in this worktree. Calls made by a Sol model count as the Sol loop, wherever they were logged; every other call counts as the implementation run. From the worktree root, with `<skill>` this skill's folder, render the body to a file outside the worktree:
+Estimate the job's API cost per run from the Copilot CLI usage records of every session started in this worktree. Cost tracking covers Copilot CLI runs only: a run made through another provider leaves no records, so its row reads `unavailable (no Copilot usage found; another provider?)` and the total is marked `(partial)`. A session whose main model is Sol counts as the Sol loop, helpers included. In any other session, Sol-model calls count as the Sol loop (reviews logged under the parent) and every other call counts as the implementation run. From the worktree root, with `<skill>` this skill's folder, render the body to a file outside the worktree:
 
 ```bash
 body=$(mktemp)
 python3 <skill>/scripts/job-cost.py --link <thread link> > "$body"
 ```
 
-Prefix the body with the `leaving-pr-comments` attribution, preview it, post it with `gh issue comment <n> -R <repo> --body-file "$body"` (`gh pr comment` for a Dependabot job), and confirm GitHub returned the comment URL.
+The body already has the [comment format](SKILL.md#comments): it opens with the `🤖 ready-for-agent:` status line and ends with the thread link. Preview it, post it as rendered with `gh issue comment <n> -R <repo> --body-file "$body"` (`gh pr comment` for a Dependabot job), and confirm GitHub returned the comment URL.
 
 Post it at every stop. A run that failed or never started still gets its row. The totals are cumulative, so when the thread keeps working after a stop (review fixes in `human` mode), post it again when the thread ends.
 
-The script always exits 0. When it finds no usage or cannot read it, the body is a `Cost unavailable: <reason>` notice: post that. When the script or the post itself fails, post a one-line cost-unavailable notice with the error if you can, and carry on: the cost comment never blocks a stop or the hand-off.
+Given `--link`, the script always exits 0. When it finds no usage or cannot read it, the body is a `🤖 ready-for-agent: cost unavailable` notice with the reason: post that. When the script or the post itself fails, post the same notice yourself, the status line, the error, then the thread link, if you can, and carry on: the cost comment never blocks a stop or the hand-off.
 
-Prices live in `PRICES` at the top of the script, dated by `PRICES_AS_OF`. A model missing there shows `no price` and marks its run subtotal and the total `(partial)`; add it from the vendor's pricing page.
+Any gap marks the total `(partial)` and the footer says why: a run without usage, a model missing from `PRICES`, a malformed usage record, or a session log that could not be read. Prices live in `PRICES` at the top of the script, dated by `PRICES_AS_OF`, at standard-tier, short-context list rates; add a missing model from the vendor's pricing page.
