@@ -1,6 +1,6 @@
 ---
 name: project-code-standards
-description: Applies stack-aware project coding conventions. Use for implementation and refactoring in any codebase; map affected work areas, apply general standards everywhere, load TypeScript conventions only for TypeScript work, and load Angular conventions only for Angular component structure, component cuts in templates, selectors and host shape, artifact naming, forms, async data loading, or icon changes.
+description: Applies stack-aware project coding conventions. Use for implementation and refactoring in any codebase; map affected work areas, apply general standards everywhere, load CSS conventions only for web UI work, load TypeScript conventions only for TypeScript work, and load Angular conventions only for Angular component structure, component cuts in templates, selectors and host shape, artifact naming, forms, async data loading, or icon changes.
 ---
 
 # Project Code Standards
@@ -23,6 +23,7 @@ This step is complete when every anticipated file belongs to a work area with an
 ## 2. Load matching standards
 
 - Always read [GENERAL.md](GENERAL.md) and apply it to every work area.
+- For work areas that render web UI, read [CSS.md](CSS.md), even when the planned change is only JavaScript or TypeScript. Apply it only to those work areas.
 - For TypeScript work areas, read [TYPESCRIPT.md](TYPESCRIPT.md). Apply it only to those work areas.
 - For Angular work that creates components, decides component cuts in templates, chooses component selectors or host shape, names framework artifacts, implements forms or async data loading, or modifies icons, read [ANGULAR.md](ANGULAR.md). Apply it only to that Angular work area.
 
