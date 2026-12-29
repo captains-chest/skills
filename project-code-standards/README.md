@@ -5,6 +5,7 @@ Stack-aware project conventions for implementation and refactoring. The skill ma
 ## Branches
 
 - `GENERAL.md` — conventions shared across languages
+- `CSS.md` — CSS before JavaScript for web UI, with approval required to deviate
 - `TYPESCRIPT.md` — TypeScript-specific conventions
 - `ANGULAR.md` — Angular component cuts, host/selector shape, structure, naming, Signal Forms, reactive resources, and icons
 
